@@ -10,7 +10,7 @@ xcodebuild -project AnPi.xcodeproj -scheme AnPi -configuration "$configuration" 
   ARCHS=arm64 CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO build
 app="$output/Derived/Build/Products/$configuration-iphoneos/AnPi.app"
 test -x "$app/AnPi"
-xcrun lipo -verify_arch arm64 "$app/AnPi"
+xcrun lipo "$app/AnPi" -verify_arch arm64
 stage=$(mktemp -d "$output/package-XXXXXX")
 mkdir "$stage/Payload"
 ditto "$app" "$stage/Payload/AnPi.app"
