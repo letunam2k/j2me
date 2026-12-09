@@ -1,0 +1,25 @@
+name: AnPi iOS
+on:
+  push:
+    branches: [anpi-iphone-debug]
+  workflow_dispatch:
+    inputs:
+      configuration:
+        description: Build configuration
+        type: choice
+        options: [Debug, Release]
+        default: Debug
+permissions:
+  contents: read
+jobs:
+  iphone:
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build for iPhone
+        run: bash Tools/ipa.sh "${{ inputs.configuration || 'Debug' }}"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: AnPi-${{ inputs.configuration || 'Debug' }}-unsigned
+          path: build/*/*.ipa
+          if-no-files-found: error
