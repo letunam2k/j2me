@@ -1,0 +1,8 @@
+ready-0: 240x320 RGB [16, 73, 66] RMS 0
+press: 240x320 RGB [33, 77, 165] RMS 1
+release: 240x320 RGB [148, 60, 49] RMS 1
+ready-1: 240x320 RGB [16, 73, 66] RMS 1
+ready-0: 240x320 RGB [16, 73, 66] RMS 0
+PASS ZIP selection, path rejection, invalid input, cancellation, version separation, multi-MIDlet
+PASS import, duplicate, persistence, pad, JAR execution, input, RMS and both removal modes
+PASS Tetris 1.0, Main, 4163 icon bytes, red block x 10 -> 20

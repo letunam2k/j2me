@@ -1,0 +1,24 @@
+workflows:
+  anpi-iphone-debug:
+    name: AnPi iPhone Debug
+    instance_type: mac_mini_m2
+    max_build_duration: 60
+    environment:
+      xcode: latest
+    scripts:
+      - name: Build unsigned iPhone IPA
+        script: bash Tools/ipa.sh Debug
+      - name: Verify Debug package
+        script: |
+          set -eu
+          python3 - <<'PY'
+          import plistlib
+          import zipfile
+          with zipfile.ZipFile("build/Debug/AnPi-Debug-unsigned.ipa") as package:
+              info = plistlib.loads(package.read("Payload/AnPi.app/Info.plist"))
+              assert info["CFBundleIdentifier"] == "com.anpi.j2me.dev", info["CFBundleIdentifier"]
+              assert "iPhoneOS" in info["CFBundleSupportedPlatforms"]
+              assert package.getinfo("Payload/AnPi.app/" + info["CFBundleExecutable"]).file_size > 0
+          PY
+    artifacts:
+      - build/Debug/AnPi-Debug-unsigned.ipa
