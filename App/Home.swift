@@ -152,10 +152,16 @@ struct Home: View {
     @AppStorage("anpi.intro") private var showIntro = true
     @AppStorage("anpi.skin") private var skin = 0
     @Environment(\.scenePhase) var phase
-    @State private var intro = false, first = true, picker = false, recent = false
-    @State private var query = "", renameText = ""
+    @State private var intro = false
+    @State private var first = true
+    @State private var picker = false
+    @State private var recent = false
+    @State private var query = ""
+    @State private var renameText = ""
     @State private var tab = 0
-    @State private var deleting: Game?, editing: Game?, renaming: Game?
+    @State private var deleting: Game?
+    @State private var editing: Game?
+    @State private var renaming: Game?
     private var visible: [Game] {
         let matches = model.games.filter {
             (tab != 1 || $0.favorite) && (query.isEmpty || $0.name.localizedCaseInsensitiveContains(query)) &&
