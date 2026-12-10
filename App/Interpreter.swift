@@ -20,12 +20,20 @@ final class Interpreter {
     private(set) var display = LCDUIState.empty
     private var held = Set<Int32>()
     private(set) var paused = false
-    init(jar: URL, home: URL, main: String, height: Int32) throws {
+    init(jar: URL, home: URL, main: String, height: Int32, networkEnabled: Bool = false) throws {
         guard let h = phoneme_create() else { throw AppIssue("Không tạo được máy ảo.") }
         handle = h
         try check(phoneme_configure(h, home.path, nil), "Cấu hình runtime")
         try check(phoneme_configure_jit(h, 0), "Chọn trình thông dịch")
         try check(phoneme_configure_keymap(h, -1, -2, -3, -4, -5, -6, -7), "Gán phím")
+        if networkEnabled {
+            try check(phoneme_configure_permission_prompt(h, { _, request in
+                let allowed = request?.pointee.domain == Int32(PHONEME_PERMISSION_DOMAIN_NETWORK.rawValue)
+                return PhoneMEPermissionResponse(decision: Int32((allowed ? PHONEME_PERMISSION_ALLOWED : PHONEME_PERMISSION_DENIED).rawValue),
+                                                 scope: Int32(PHONEME_PERMISSION_SESSION.rawValue))
+            }, nil), "Quyền kết nối mạng")
+        }
+        try check(phoneme_configure_app_frame_pacing(h, 1, 60, Int32(PHONEME_FRAME_PACING_NATIVE.rawValue)), "Nhịp vẽ")
         var suite: Int32 = 0
         try check(phoneme_install_jar(h, jar.path, &suite), "Cài JAR")
         try check(phoneme_start_system(h), "Khởi động runtime")

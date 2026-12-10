@@ -7,6 +7,24 @@ private let ink = Color(red: 0.25, green: 0.15, blue: 0.10)
 private let paper = Color(red: 1.0, green: 0.96, blue: 0.85)
 private let leaf = Color(red: 0.09, green: 0.36, blue: 0.24)
 
+private struct GameFilePicker: UIViewControllerRepresentable {
+    let finish: (URL?) -> Void
+    final class Coordinator: NSObject, UIDocumentPickerDelegate {
+        let finish: (URL?) -> Void
+        init(_ finish: @escaping (URL?) -> Void) { self.finish = finish }
+        func documentPicker(_ controller: UIDocumentPickerViewController, didPickDocumentsAt urls: [URL]) { finish(urls.first) }
+        func documentPickerWasCancelled(_ controller: UIDocumentPickerViewController) { finish(nil) }
+    }
+    func makeCoordinator() -> Coordinator { Coordinator(finish) }
+    func makeUIViewController(context: Context) -> UIDocumentPickerViewController {
+        let picker = UIDocumentPickerViewController(forOpeningContentTypes: [.data], asCopy: true)
+        picker.delegate = context.coordinator
+        picker.directoryURL = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask).first
+        return picker
+    }
+    func updateUIViewController(_ controller: UIDocumentPickerViewController, context: Context) {}
+}
+
 private struct ArchiveSelection: Identifiable {
     let id = UUID()
     let url: URL
@@ -22,11 +40,15 @@ private struct ArchiveSelection: Identifiable {
     @Published var message: String?
     @Published fileprivate var selection: ArchiveSelection?
     private var loaded = false
+    private var pendingImport: URL?
     func perform(_ action: @escaping () async throws -> Void) {
         guard !working else { return }
         working = true
         Task {
-            defer { working = false }
+            defer {
+                working = false
+                if let url = pendingImport { pendingImport = nil; pick(url) }
+            }
             do { try await action() }
             catch {
                 games = (try? await library.games()) ?? games
@@ -39,8 +61,11 @@ private struct ArchiveSelection: Identifiable {
         perform { self.games = try await self.library.open(); self.loaded = true }
     }
     func pick(_ source: URL) {
-        guard session == nil else { return }
+        guard session == nil else { message = "Đóng game trước khi nhập tệp."; return }
+        guard ["jar","zip"].contains(source.pathExtension.lowercased()) else { message = "Chọn tệp .jar hoặc .zip."; return }
+        if working { pendingImport = source; return }
         perform {
+            if !self.loaded { self.games = try await self.library.open(); self.loaded = true }
             let scoped = source.startAccessingSecurityScopedResource()
             defer { if scoped { source.stopAccessingSecurityScopedResource() } }
             let staged = try await self.library.stage(source)
@@ -124,6 +149,7 @@ private struct GameOptions: View {
                     }
                     Text(game.entries[game.selected].main).font(.caption.monospaced())
                 }
+                Section("Kết nối") { Toggle("Cho phép game dùng mạng", isOn: Binding(get: { game.networkEnabled == true }, set: { game.networkEnabled = $0 })) }
                 Section("Điều khiển") {
                     Toggle("Dùng phím số 1–9", isOn: Binding(get: { game.numericPad == true }, set: { game.numericPad = $0 }))
                 }
@@ -154,6 +180,7 @@ struct Home: View {
     @Environment(\.scenePhase) var phase
     @State private var intro = false
     @State private var first = true
+    @State private var pickedFile: URL?
     @State private var picker = false
     @State private var recent = false
     @State private var query = ""
@@ -194,12 +221,11 @@ struct Home: View {
         }.preferredColorScheme(.light)
         .onAppear { if first { first = false; intro = showIntro; model.open() } }
         .onChange(of: phase) { if $0 != .active { intro = false } }
-        .fileImporter(isPresented: $picker, allowedContentTypes: [UTType(filenameExtension: "jar") ?? .data, .zip]) { result in
-            switch result {
-            case .success(let url): model.pick(url)
-            case .failure(let error):
-                if (error as NSError).code != NSUserCancelledError { model.message = error.localizedDescription }
-            }
+        .onOpenURL { url in if url.isFileURL { intro = false; model.pick(url) } }
+        .sheet(isPresented: $picker, onDismiss: {
+            if let url = pickedFile { pickedFile = nil; model.pick(url) }
+        }) {
+            GameFilePicker { url in pickedFile = url; picker = false }
         }
         .sheet(item: $model.selection) { selection in
             NavigationStack {
@@ -269,10 +295,10 @@ struct Home: View {
         ScrollView {
             VStack(spacing: 0) {
                 Image("hero").resizable().interpolation(.none).scaledToFill().frame(maxWidth: .infinity)
-                    .frame(height: 185).clipped().accessibilityLabel("AnPi J2ME")
+                    .frame(height: 185).clipped().allowsHitTesting(false).accessibilityLabel("AnPi J2ME")
                 Button { picker = true } label: { Label("Thêm game",systemImage:"plus").font(.headline)
                     .padding(.horizontal,18).frame(height:46).background(leaf,in:RoundedRectangle(cornerRadius:8))
-                    .foregroundStyle(.white) }.padding(.top,-19)
+                    .foregroundStyle(.white) }.padding(.top,8)
                 VStack(alignment:.leading,spacing:12) {
                     HStack(alignment:.firstTextBaseline) {
                         Text(tab == 1 ? "Yêu thích" : "Thư viện").font(.title.bold())
@@ -298,7 +324,10 @@ struct Home: View {
                     ForEach(skinNames.indices,id: \.self) { i in
                         Button { skin = i } label: {
                             VStack(alignment:.leading,spacing:6) {
-                                Image("board" + String(i)).resizable().interpolation(.none).scaledToFit()
+                                if let art = SkinArtwork.image(i) {
+                                    Image(uiImage: art).resizable().interpolation(.none)
+                                        .aspectRatio(945.0/502.0, contentMode: .fit)
+                                } else { Text("Thiếu ảnh " + skinNames[i]) }
                                 HStack { Text(skinNames[i]); Spacer(); if skin == i { Image(systemName:"checkmark.circle.fill") } }
                             }.padding(5).background(.white.opacity(0.6), in: RoundedRectangle(cornerRadius:6))
                         }.accessibilityAddTraits(skin == i ? .isSelected : [])

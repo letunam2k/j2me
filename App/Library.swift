@@ -66,6 +66,7 @@ struct Game: Codable, Identifiable, Hashable {
     var icon: Data?
     var tall = false
     var numericPad: Bool?
+    var networkEnabled: Bool?
 }
 
 func manifestFields(_ bytes: Data) throws -> [String: String] {

@@ -18,9 +18,9 @@ final class PlaySession: ObservableObject, Identifiable {
         queue.async {
             do {
                 self.engine = try Interpreter(jar: jar, home: home, main: game.entries[game.selected].main,
-                                              height: game.tall ? 400 : 320)
+                                              height: game.tall ? 400 : 320, networkEnabled: game.networkEnabled == true)
                 let timer = DispatchSource.makeTimerSource(queue: self.queue)
-                timer.schedule(deadline: .now(), repeating: .milliseconds(33), leeway: .milliseconds(2))
+                timer.schedule(deadline: .now(), repeating: .nanoseconds(1_000_000_000 / 60), leeway: .milliseconds(1))
                 timer.setEventHandler { [weak self] in self?.drawFrame() }
                 self.timer = timer
                 timer.resume()

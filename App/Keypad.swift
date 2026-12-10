@@ -3,6 +3,16 @@ import UIKit
 
 let skinNames = ["Noel", "Tết cổ truyền", "Mùa xuân", "Mùa hè", "Mùa thu"]
 
+enum SkinArtwork {
+    static let images: [UIImage?] = skinNames.indices.map { index in
+        Bundle.main.url(forResource: "board" + String(index), withExtension: "png")
+            .flatMap { UIImage(contentsOfFile: $0.path) }
+    }
+    static func image(_ index: Int) -> UIImage? {
+        images.indices.contains(index) ? images[index] : nil
+    }
+}
+
 struct Keypad: UIViewRepresentable {
     let skin: Int
     let numeric: Bool
@@ -40,7 +50,7 @@ final class PadView: UIView {
     @objc func clear() { held.releaseAll(send: send); setNeedsDisplay() }
     override func draw(_ rect: CGRect) {
         let dst = PadLayout.imageRect(in: bounds)
-        UIImage(named: "board" + String(skin))?.draw(in: dst)
+        SkinArtwork.image(skin)?.draw(in: dst)
         let scale = dst.width / PadLayout.size.width
         if held.numeric {
             for i in 2...10 {
