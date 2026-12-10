@@ -12,14 +12,14 @@ t = p.new_target(:ui_test_bundle, 'SmokeUI', :ios, '16.0')
 t.add_dependency(app)
 t.add_file_references([p.main_group.new_file('Checks/SmokeUI.swift')])
 t.build_configurations.each do |c|
-  c.build_settings.merge!({'PRODUCT_BUNDLE_IDENTIFIER'=>'com.anpi.smoketests','GENERATE_INFOPLIST_FILE'=>'YES','TEST_TARGET_NAME'=>'AnPi','SWIFT_VERSION'=>'5.0'})
+  c.build_settings.merge!({'PRODUCT_NAME'=>'SmokeUI','PRODUCT_BUNDLE_IDENTIFIER'=>'com.anpi.smoketests','GENERATE_INFOPLIST_FILE'=>'YES','TEST_TARGET_NAME'=>'AnPi','SWIFT_VERSION'=>'5.0'})
 end
 p.save
 s = Xcodeproj::XCScheme.new
 s.configure_with_targets(app,t)
 s.save_as(p.path,'SmokeUI',true)
 RUBY
-args=(-project AnPi.xcodeproj -scheme SmokeUI -destination "id=$device" -derivedDataPath build/sim -configuration Debug)
+args=(ARCHS=arm64 ONLY_ACTIVE_ARCH=YES -project AnPi.xcodeproj -scheme SmokeUI -destination "id=$device" -derivedDataPath build/sim -configuration Debug)
 xcodebuild "${args[@]}" build-for-testing
 xcrun simctl install "$device" build/sim/Build/Products/Debug-iphonesimulator/AnPi.app
 docs="$(xcrun simctl get_app_container "$device" com.anpi.j2me.dev data)/Documents"
