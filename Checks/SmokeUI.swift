@@ -10,7 +10,7 @@ final class SmokeUI: XCTestCase {
         for name in ["AnPiProbe", "AnPiArchive"] {
             add.tap()
             let file = app.descendants(matching: .any)
-                .matching(NSPredicate(format: "label BEGINSWITH %@", name)).first
+                .matching(NSPredicate(format: "label BEGINSWITH %@", name)).firstMatch
             XCTAssertTrue(file.waitForExistence(timeout: 20), app.debugDescription)
             file.tap()
             if name == "AnPiProbe" {
@@ -23,8 +23,8 @@ final class SmokeUI: XCTestCase {
         }
         app.buttons["Bàn phím"].tap()
         for name in ["Noel", "Tết cổ truyền", "Mùa xuân", "Mùa hè", "Mùa thu"] {
-            let item = app.buttons.containing(NSPredicate(format:"label CONTAINS %@",name)).first
-            let button = app.buttons.matching(NSPredicate(format:"label CONTAINS %@",name)).first
+            let item = app.buttons.containing(NSPredicate(format:"label CONTAINS %@",name)).firstMatch
+            let button = app.buttons.matching(NSPredicate(format:"label CONTAINS %@",name)).firstMatch
             XCTAssertTrue(button.exists || item.exists)
             XCTAssertFalse(app.staticTexts["Thiếu ảnh " + name].exists)
         }
